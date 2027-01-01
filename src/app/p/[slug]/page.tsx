@@ -30,10 +30,7 @@ export default async function PublicPage({ params }: { params: Promise<{ slug: s
       <main className="max-w-3xl mx-auto px-8 py-12">
         <div className="text-4xl mb-3">{page.icon ?? '📄'}</div>
         <h1 className="text-4xl font-bold text-stone-900 mb-8">{page.title}</h1>
-        <div
-          className="prose prose-stone max-w-none"
-          dangerouslySetInnerHTML={{ __html: page.content_text ?? '' }}
-        />
+        <div className="prose prose-stone max-w-none whitespace-pre-wrap">{page.content_text}</div>
       </main>
       <footer className="border-t border-stone-100 py-6 px-6 text-center">
         <p className="text-xs text-stone-400">
