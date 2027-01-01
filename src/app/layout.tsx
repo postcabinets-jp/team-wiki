@@ -14,12 +14,12 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'team-wiki — Notionの完全OSS代替',
-  description: 'セルフホスト可能なオープンソースのチームWiki。ブロックエディタ、インラインDB、バージョン管理、AIアシスタントを無制限に使える。',
+  title: "Team Wiki | POSTCABINETS",
+  description: "Write, search, and version internal docs. 社内の文書を書き、探し、前の版にも戻せるWikiです。",
   openGraph: {
-    title: 'team-wiki — Notionの完全OSS代替',
-    description: 'セルフホスト可能なオープンソースのチームWiki',
-    type: 'website',
+    title: "Team Wiki",
+    description: "Write, search, and version internal docs. 社内の文書を書き、探し、前の版にも戻せるWikiです。",
+    type: "website",
   },
 }
 

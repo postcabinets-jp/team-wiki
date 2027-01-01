@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import cover from "../../docs/cover.png";
@@ -70,11 +69,6 @@ const features = [
     ]
   }
 ];
-
-export const metadata: Metadata = {
-  title: "Team Wiki | POSTCABINETS",
-  description: "Write, search, and version internal docs. 社内の文書を書き、探し、前の版にも戻せるWikiです。",
-};
 
 export default function Home() {
   return (
