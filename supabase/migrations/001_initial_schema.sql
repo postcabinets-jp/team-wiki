@@ -42,6 +42,21 @@ CREATE TABLE workspaces (
 
 ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 
+-- =====================================================
+-- Workspace Members
+-- =====================================================
+CREATE TABLE workspace_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'admin', 'member', 'guest')),
+  invited_by UUID REFERENCES auth.users(id),
+  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE(workspace_id, user_id)
+);
+
+ALTER TABLE workspace_members ENABLE ROW LEVEL SECURITY;
+
 CREATE POLICY "workspace_select" ON workspaces
   FOR SELECT USING (
     owner_id = auth.uid() OR
@@ -60,44 +75,38 @@ CREATE POLICY "workspace_update" ON workspaces
 CREATE POLICY "workspace_delete" ON workspaces
   FOR DELETE USING (owner_id = auth.uid());
 
--- =====================================================
--- Workspace Members
--- =====================================================
-CREATE TABLE workspace_members (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  workspace_id UUID NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('owner', 'admin', 'member', 'guest')),
-  invited_by UUID REFERENCES auth.users(id),
-  joined_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  UNIQUE(workspace_id, user_id)
-);
-
-ALTER TABLE workspace_members ENABLE ROW LEVEL SECURITY;
+create function public.is_workspace_member(target_id uuid, allowed_roles text[] default null)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.workspace_members
+    where workspace_id = target_id and user_id = auth.uid()
+      and (allowed_roles is null or role::text = any(allowed_roles))
+  )
+$$;
 
 CREATE POLICY "wm_select" ON workspace_members
   FOR SELECT USING (
     user_id = auth.uid() OR
-    EXISTS (SELECT 1 FROM workspace_members wm2 WHERE wm2.workspace_id = workspace_members.workspace_id AND wm2.user_id = auth.uid())
+    public.is_workspace_member(workspace_members.workspace_id)
   );
 
 CREATE POLICY "wm_insert" ON workspace_members
   FOR INSERT WITH CHECK (
-    EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = workspace_members.workspace_id AND user_id = auth.uid() AND role IN ('owner','admin'))
+    public.is_workspace_member(workspace_members.workspace_id, array['owner','admin'])
     OR EXISTS (SELECT 1 FROM workspaces WHERE id = workspace_members.workspace_id AND owner_id = auth.uid())
   );
 
 CREATE POLICY "wm_update" ON workspace_members
   FOR UPDATE USING (
     EXISTS (SELECT 1 FROM workspaces WHERE id = workspace_members.workspace_id AND owner_id = auth.uid()) OR
-    EXISTS (SELECT 1 FROM workspace_members wm2 WHERE wm2.workspace_id = workspace_members.workspace_id AND wm2.user_id = auth.uid() AND wm2.role IN ('owner','admin'))
+    public.is_workspace_member(workspace_members.workspace_id, array['owner','admin'])
   );
 
 CREATE POLICY "wm_delete" ON workspace_members
   FOR DELETE USING (
     user_id = auth.uid() OR
     EXISTS (SELECT 1 FROM workspaces WHERE id = workspace_members.workspace_id AND owner_id = auth.uid()) OR
-    EXISTS (SELECT 1 FROM workspace_members wm2 WHERE wm2.workspace_id = workspace_members.workspace_id AND wm2.user_id = auth.uid() AND wm2.role IN ('owner','admin'))
+    public.is_workspace_member(workspace_members.workspace_id, array['owner','admin'])
   );
 
 -- =====================================================
@@ -117,13 +126,35 @@ CREATE TABLE spaces (
 
 ALTER TABLE spaces ENABLE ROW LEVEL SECURITY;
 
+-- =====================================================
+-- Space Members
+-- =====================================================
+CREATE TABLE space_members (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  space_id UUID NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL DEFAULT 'editor' CHECK (role IN ('admin', 'editor', 'viewer')),
+  UNIQUE(space_id, user_id)
+);
+
+ALTER TABLE space_members ENABLE ROW LEVEL SECURITY;
+
+create function public.is_space_member(target_id uuid, allowed_roles text[] default null)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.space_members
+    where space_id = target_id and user_id = auth.uid()
+      and (allowed_roles is null or role::text = any(allowed_roles))
+  )
+$$;
+
 CREATE POLICY "space_select" ON spaces
   FOR SELECT USING (
     EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = spaces.workspace_id AND user_id = auth.uid())
     AND (
       NOT is_private OR
       created_by = auth.uid() OR
-      EXISTS (SELECT 1 FROM space_members WHERE space_id = spaces.id AND user_id = auth.uid()) OR
+      public.is_space_member(spaces.id) OR
       EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = spaces.workspace_id AND user_id = auth.uid() AND role IN ('owner','admin'))
     )
   );
@@ -137,7 +168,7 @@ CREATE POLICY "space_update" ON spaces
   FOR UPDATE USING (
     created_by = auth.uid() OR
     EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = spaces.workspace_id AND user_id = auth.uid() AND role IN ('owner','admin')) OR
-    EXISTS (SELECT 1 FROM space_members WHERE space_id = spaces.id AND user_id = auth.uid() AND role = 'admin')
+    public.is_space_member(spaces.id, array['admin'])
   );
 
 CREATE POLICY "space_delete" ON spaces
@@ -145,19 +176,6 @@ CREATE POLICY "space_delete" ON spaces
     created_by = auth.uid() OR
     EXISTS (SELECT 1 FROM workspace_members WHERE workspace_id = spaces.workspace_id AND user_id = auth.uid() AND role IN ('owner','admin'))
   );
-
--- =====================================================
--- Space Members
--- =====================================================
-CREATE TABLE space_members (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  space_id UUID NOT NULL REFERENCES spaces(id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL DEFAULT 'editor' CHECK (role IN ('admin', 'editor', 'viewer')),
-  UNIQUE(space_id, user_id)
-);
-
-ALTER TABLE space_members ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "sm_select" ON space_members
   FOR SELECT USING (
@@ -175,7 +193,7 @@ CREATE POLICY "sm_insert" ON space_members
       JOIN workspace_members wm ON wm.workspace_id = s.workspace_id
       WHERE s.id = space_members.space_id AND wm.user_id = auth.uid() AND wm.role IN ('owner','admin')
     ) OR
-    EXISTS (SELECT 1 FROM space_members WHERE space_id = space_members.space_id AND user_id = auth.uid() AND role = 'admin')
+    public.is_space_member(space_members.space_id, array['admin'])
   );
 
 CREATE POLICY "sm_delete" ON space_members

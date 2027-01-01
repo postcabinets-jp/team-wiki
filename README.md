@@ -1,126 +1,133 @@
-# team-wiki
+<p align="center"><img src="docs/cover.png" alt="Team Wiki: Write, search, and version internal docs." width="100%"></p>
 
-**Notionの完全OSS代替。チームWiki・ナレッジベース。**
+# Team Wiki
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/postcabinets-jp/team-wiki&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&project-name=team-wiki&repository-name=team-wiki)
-[![License: MIT](https://img.shields.io/badge/License-MIT-stone.svg)](https://opensource.org/licenses/MIT)
+**Write, search, and version internal docs.** Open-source, self-hosted alternative to Notion.
 
-## 概要
+社内の文書を書き、探し、前の版にも戻せるWikiです。Notionの代わりに、自分の環境で動かせるオープンソースです。
 
-team-wikiは、Notionの主要機能をオープンソースで再現したチームWiki・ナレッジベースです。月額$0で全機能が使えます。セルフホスト対応。
+[![CI](https://github.com/postcabinets-jp/team-wiki/actions/workflows/ci.yml/badge.svg)](https://github.com/postcabinets-jp/team-wiki/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-111111)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-111111?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-111111?logo=nextdotjs&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-111111?logo=supabase&logoColor=white)
 
-**Notionと比べたメリット:**
-- AIアシスタントに追加課金なし（自前APIキーを接続）
-- セルフホスト可能（Vercel + Supabase無料プランで運用可）
-- ページ数・メンバー数制限なし
-- 完全オープンソース（MITライセンス）
+[English](#english) · [日本語](#日本語)
 
-## 機能
+## English
 
-- **ブロックエディタ** — TipTap製。見出し/箇条書き/タスクリスト/コードブロック/引用に対応
-- **インラインデータベース** — テーブル・ボード・カレンダー・ギャラリービュー切り替え
-- **バージョン履歴** — 編集ごとに自動保存、50世代まで保持・ワンクリックで復元
-- **全文検索** — PostgreSQL FTSによるタイトル・本文横断検索
-- **3層権限管理** — ワークスペース/スペース/ページ × Owner/Admin/Member/Guest
-- **AIアシスタント** — OpenAI/Anthropic/Gemini APIキーを自前接続
-- **ページコメント** — インラインコメント、解決済みフラグ
-- **公開ページ** — ページ単位でURLシェア可能
-- **RLS完全対応** — Supabase Row Level Security全テーブル適用
+> **Early stage.** This app has not had a security review. Try it, fork it, and build on it, but don't store real customer data in it yet.
 
-## スクリーンショット
+### What it does
 
-> ※デプロイ後に追加予定
+- **Block editor** — write pages with headings, lists, task lists, quotes and code blocks, saved automatically
+- **Version history** — keeps the last 50 versions of each page and restores any of them
+- **Search** — find pages by title and body text using PostgreSQL full-text search
+- **Page comments** — comment on a page and mark threads resolved
+- **Workspaces** — create separate workspaces, each with its own pages and settings
+- **Sign-in** — email and password or Google, with password reset
 
-## クイックスタート
+### Not built yet
 
-### 必要なもの
-- Node.js 20+
-- Supabaseプロジェクト（無料プラン可）
-- Vercelアカウント（または任意のNext.jsホスト）
+- **Databases (table, board, calendar, gallery)** — view code exists, but no screen creates a database
+- **AI assistant** — the API key can be saved, but nothing calls an AI model
+- **Public page sharing** — the publish toggle never sets the public slug, so there is no public URL
+- **Member invitations** — the required get_user_id_by_email database function is not in the migration
+- **Templates** — the sidebar links to a page that does not exist
+- **Page and space permissions** — only workspace roles are used; there is no screen for spaces
 
-### セットアップ手順
+### Run it locally
 
-```bash
-# 1. リポジトリをクローン
-git clone https://github.com/postcabinets-jp/team-wiki.git
-cd team-wiki
+You need Node.js 22 and a [Supabase](https://supabase.com) project.
 
-# 2. 依存パッケージをインストール
-npm install
+1. Clone and install.
 
-# 3. 環境変数を設定
-cp .env.example .env.local
-# .env.local にSupabaseのURLとキーを記入
+   ```bash
+   git clone https://github.com/postcabinets-jp/team-wiki.git
+   cd team-wiki
+   npm install
+   ```
 
-# 4. Supabaseにスキーマを適用
-npx supabase db push --linked
-# またはSupabaseダッシュボードのSQLエディタで supabase/migrations/001_initial_schema.sql を実行
+2. Run the migration in the Supabase SQL editor.
 
-# 5. 開発サーバー起動
-npm run dev
-```
+   - `supabase/migrations/001_initial_schema.sql`
 
-### Vercelへのデプロイ
+3. Create `.env.local`.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/postcabinets-jp/team-wiki&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&project-name=team-wiki&repository-name=team-wiki)
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
-1. 上のボタンをクリック
-2. Supabaseの `URL` と `anon key` を入力
-3. デプロイ完了
+   # optional / 任意
+   NEXT_PUBLIC_APP_URL=http://localhost:3000
+   ```
 
-### 環境変数
+4. Start the app and open http://localhost:3000.
 
-| 変数名 | 説明 | 必須 |
-|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | SupabaseプロジェクトURL | ✅ |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key | ✅ |
-| `NEXT_PUBLIC_APP_URL` | アプリのURL（OAuth用） | 推奨 |
-| `RESEND_API_KEY` | メール送信（Resend） | 任意 |
+   ```bash
+   npm run dev
+   ```
 
-## テックスタック
+To use Google sign-in, enable the Google provider in Supabase Auth and add your redirect URLs.
 
-| レイヤー | 技術 |
-|---|---|
-| フロントエンド | Next.js 15 (App Router, TypeScript strict) |
-| エディタ | TipTap (ProseMirror based) |
-| バックエンド | Supabase (PostgreSQL + Auth + RLS + Storage) |
-| スタイリング | Tailwind CSS v4 + shadcn/ui |
-| 認証 | Supabase Auth (Email + Google OAuth) |
-| 検索 | PostgreSQL FTS (ts_vector) |
-| デプロイ | Vercel (推奨) |
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpostcabinets-jp%2Fteam-wiki&env=NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY&project-name=team-wiki)
 
-## データベース設計
+### Stack and tests
 
-主要テーブル:
-- `workspaces` — ワークスペース（組織単位）
-- `workspace_members` — メンバーとロール
-- `spaces` — チームスペース（チャンネル相当）
-- `pages` — Wikiページ（ブロックJSONを保存）
-- `page_versions` — バージョン履歴
-- `databases` — インラインデータベース
-- `database_items` — DBアイテム（レコード）
-- `comments` — ページコメント
+Next.js 16 · React 19 · TypeScript 5 · Supabase · Tiptap 3 · Tailwind CSS 4 · shadcn/ui · Zod 4 · Vitest 4
 
-全テーブルにRLS適用済み。
+`npm test` runs unit tests for input validation. There are no end-to-end tests yet.
 
-## ロードマップ
+## 日本語
 
-- [ ] ガントチャートビュー
-- [ ] リアルタイム共同編集（Yjs）
-- [ ] オフラインモード（Service Worker）
-- [ ] Slack/GitHub Webhook通知
-- [ ] APIアクセス（OpenAPI仕様）
-- [ ] Docker Compose対応（セルフホスト）
-- [ ] iOS/Androidアプリ（Expo）
+> **開発の初期段階です。** セキュリティの専門的な確認は受けていません。試用や改造は自由ですが、実際の顧客データはまだ入れないでください。
 
-## コントリビューション
+### できること
 
-IssueやPRは歓迎します。大きな変更の場合はIssueで相談してください。
+- **ブロックエディタ**: 見出し、箇条書き、タスク、引用、コードを書けて自動保存
+- **版の履歴**: ページごとに50件まで残し、元に戻せる
+- **全文検索**: PostgreSQLでタイトルと本文を検索
+- **ページコメント**: コメントを書き、解決済みにする
+- **ワークスペース**: 組織ごとにページと設定を分けて作る
+- **ログイン**: メールとパスワード、またはGoogle。再設定あり
 
-## ライセンス
+### まだできないこと
 
-MIT License
+- **データベース表示**: 表示はあるが作成する画面がない
+- **AIアシスタント**: キーは保存できるがAIを呼ぶ処理がない
+- **公開ページ**: 公開の切替で公開用の文字列が作られずURLがない
+- **メンバー招待**: 必要なDB関数がマイグレーションにない
+- **テンプレート**: サイドバーのリンク先がない
+- **ページ・スペース単位の権限**: ワークスペースの役割だけで、スペース管理画面はない
+
+### 手元で動かす
+
+Node.js 22と[Supabase](https://supabase.com)のプロジェクトが必要です。
+
+1. コードを取得して、必要なパッケージを入れます。
+
+   ```bash
+   git clone https://github.com/postcabinets-jp/team-wiki.git
+   cd team-wiki
+   npm install
+   ```
+
+2. SupabaseのSQLエディタで、次のファイルを実行します。
+
+   - `supabase/migrations/001_initial_schema.sql`
+
+3. 上の英語の手順3と同じ内容で`.env.local`を作ります。
+
+4. `npm run dev`で起動し、http://localhost:3000 を開きます。
+
+Googleログインを使うときは、Supabase AuthでGoogleを有効にし、戻り先のURLを登録します。
+
+`npm test`で入力チェックの単体テストが動きます。画面を通したテストはまだありません。
+
+## License
+
+[MIT](LICENSE)
 
 ---
 
-Built by [POST CABINETS](https://postcabinets.co.jp)
+Built by [POSTCABINETS](https://post-cabinets.com) in Osaka, Japan. More projects: [github.com/postcabinets-jp](https://github.com/postcabinets-jp)
